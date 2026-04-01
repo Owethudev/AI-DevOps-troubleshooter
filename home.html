@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DevOps Troubleshooter</title>
+
+  <style>
+    /* =============================================
+       CSS VARIABLES — all colors in one place
+       Edit here to retheme the whole app
+    ============================================= */
+    :root {
+      --bg:      #ffffff;
+      --text:    #111111;
+      --muted:   #888888;
+      --border:  #e0e0e0;
+      --code-bg: #f5f5f5;
+    }
+
+    /* =============================================
+       RESET — strip browser defaults
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* =============================================
+       BASE — plain white page, system font
+    ============================================= */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       LAYOUT — single centered column
+    ============================================= */
+    .page {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 60px 24px 100px;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header { margin-bottom: 48px; }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .platforms {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* =============================================
+       SMALL SECTION LABELS
+    ============================================= */
+    .label {
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* =============================================
+       EXAMPLE LINKS — plain underlined text
+    ============================================= */
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin-bottom: 28px;
+    }
+
+    .examples button {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: #ccc;
+    }
+
+    .examples button:hover { color: var(--text); }
+
+    /* =============================================
+       TEXTAREA — monospace, gray background
+    ============================================= */
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea:focus { border-color: #aaa; }
+    textarea::placeholder { color: #bbb; }
+
+    /* =============================================
+       CONTEXT INPUT — single-line optional field
+    ============================================= */
+    input[type="text"] {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 9px 12px;
+      outline: none;
+      margin-top: 8px;
+    }
+
+    input[type="text"]:focus { border-color: #aaa; }
+    input[type="text"]::placeholder { color: #bbb; }
+
+    /* =============================================
+       SUBMIT BUTTON — solid black
+    ============================================= */
+    .btn-analyze {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      background: var(--text);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-analyze:hover    { opacity: 0.8; }
+    .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* =============================================
+       LOADING — simple centered text
+    ============================================= */
+    .loading-msg {
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    /* =============================================
+       DIVIDER — thin line between input and result
+    ============================================= */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* =============================================
+       RESULT AREA — hidden until AI responds
+    ============================================= */
+    #result-area { display: none; }
+
+    /* Error type + severity on one line */
+    .result-header {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .result-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    /* Severity — plain colored text, no badge box */
+    .sev-critical { font-size: 13px; color: #c0392b; }
+    .sev-warning  { font-size: 13px; color: #c07000; }
+    .sev-info     { font-size: 13px; color: var(--muted); }
+
+    /* =============================================
+       RESULT SECTIONS
+    ============================================= */
+    .result-block { margin-bottom: 28px; }
+
+    .result-block h3 {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .result-block p {
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    /* =============================================
+       CODE BLOCKS
+    ============================================= */
+    .code-wrap {
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    .code-wrap code {
+      display: block;
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 13px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 68px 10px 12px;  /* right padding leaves room for copy btn */
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    /* Copy button — small, top-right of code block */
+    .copy-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* =============================================
+       STEP LIST — numbered, minimal
+    ============================================= */
+    .step-list {
+      list-style: none;
+      counter-reset: steps;
+    }
+
+    .step-list li {
+      counter-increment: steps;
+      display: flex;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-list li:last-child { border-bottom: none; }
+
+    /* Step number — gray, no circle */
+    .step-list li::before {
+      content: counter(steps);
+      flex-shrink: 0;
+      width: 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* =============================================
+       PREVENTION TIPS — two-column grid
+    ============================================= */
+    .tips-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .tip {
+      font-size: 13px;
+      line-height: 1.6;
+      padding-left: 10px;
+      border-left: 2px solid var(--border);
+    }
+
+    .tip strong {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+
+    /* =============================================
+       RESULT BOTTOM ACTIONS — text links
+    ============================================= */
+    .result-actions {
+      display: flex;
+      gap: 18px;
+      margin-top: 32px;
+    }
+
+    .result-actions button {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 0;
+    }
+
+    .result-actions button:hover { color: var(--text); }
+
+    /* =============================================
+       ERROR STATE
+    ============================================= */
+    .error-msg {
+      font-size: 14px;
+      color: #c0392b;
+      padding: 12px 0;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      margin-top: 60px;
+      font-size: 12px;
+      color: #ccc;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ==========================================
+       HEADER
+  ========================================== -->
+  <header>
+    <h1>DevOps Troubleshooter</h1>
+    <p class="subtitle">Paste an error log — get a plain-English fix.</p>
+    <p class="platforms">Docker · Kubernetes · Helm · Docker Compose · kubectl</p>
+  </header>
+
+  <!-- ==========================================
+       EXAMPLE ERRORS — text links
+  ========================================== -->
+  <p class="label">Try an example</p>
+  <div class="examples">
+    <button onclick="loadExample('imagepull')">ImagePullBackOff</button>
+    <button onclick="loadExample('oomkilled')">OOMKilled</button>
+    <button onclick="loadExample('crashloop')">CrashLoopBackOff</button>
+    <button onclick="loadExample('pending')">Pod Pending</button>
+    <button onclick="loadExample('docker-build')">Docker Build Fail</button>
+    <button onclick="loadExample('permission')">Permission Denied</button>
+  </div>
+
+  <!-- ==========================================
+       ERROR INPUT
+  ========================================== -->
+  <p class="label">Your error</p>
+  <textarea id="error-input" placeholder="Paste your error log here…"></textarea>
+
+  <input id="context-input" type="text"
+    placeholder="Optional context — e.g. AWS EKS, Node.js app, first deploy"/>
+
+  <button class="btn-analyze" id="analyze-btn" onclick="analyzeError()">
+    Analyze error
+  </button>
+
+  <p class="loading-msg" id="loading-msg">Analyzing…</p>
+
+  <!-- ==========================================
+       RESULT — shown after AI responds
+  ========================================== -->
+  <div id="result-area">
+    <hr/>
+    <div id="result-content"></div>
+    <div class="result-actions">
+      <button onclick="copyResult()">Copy result</button>
+      <button onclick="resetForm()">New analysis</button>
+    </div>
+  </div>
+
+  <footer>Powered by Claude &nbsp;·&nbsp; Ctrl+Enter to submit</footer>
+
+</div>
+
+
+<!-- ============================================
+     JAVASCRIPT
+============================================ -->
+<script>
+
+// =============================================
+// SAMPLE ERRORS — one per example link above
+// =============================================
+const SAMPLES = {
+
+  imagepull: `Warning  Failed    2m    kubelet  Failed to pull image "myregistry.io/myapp:v2.1":
+rpc error: code = Unknown desc = failed to pull and unpack image
+"myregistry.io/myapp:v2.1": unexpected status code 401 Unauthorized
+
+Error: ErrImagePull
+Error: ImagePullBackOff`,
+
+  oomkilled: `Error from server: container "api-server" in pod "api-deployment-7d9f8b-xkp2q"
+has exceeded its memory limit.
+Last State: Terminated
+  Reason: OOMKilled
+  Exit Code: 137
+Limits:
+  memory: 256Mi`,
+
+  crashloop: `NAME                        READY   STATUS             RESTARTS   AGE
+backend-6d8f9c7b8-xn4p2     0/1     CrashLoopBackOff   8          18m
+
+Logs:
+Error: Cannot find module '/app/server.js'
+    at Function.Module._resolveFilename (node:internal/modules/cjs/loader:933:15)`,
+
+  pending: `NAME            READY   STATUS    RESTARTS   AGE
+my-pod-xyz123   0/1     Pending   0          10m
+
+Events:
+  Warning  FailedScheduling  30s   default-scheduler
+  0/3 nodes are available:
+  2 node(s) had Insufficient cpu.`,
+
+  'docker-build': `Step 8/12 : RUN npm install
+npm ERR! code ENOENT
+npm ERR! path /app/package.json
+npm ERR! enoent ENOENT: no such file or directory, open '/app/package.json'
+The command '/bin/sh -c npm install' returned a non-zero code: 1`,
+
+  permission: `Error response from daemon:
+error while creating mount source path '/var/data/app':
+mkdir /var/data/app: permission denied`
+};
+
+// =============================================
+// loadExample — fills textarea with sample text
+// =============================================
+function loadExample(key) {
+  document.getElementById('error-input').value = SAMPLES[key];
+  document.getElementById('error-input').focus();
+}
+
+// =============================================
+// setLoading — toggles the loading state on/off
+// =============================================
+function setLoading(on) {
+  const btn = document.getElementById('analyze-btn');
+  const msg = document.getElementById('loading-msg');
+  btn.disabled      = on;
+  btn.textContent   = on ? 'Analyzing…' : 'Analyze error';
+  msg.style.display = on ? 'block' : 'none';
+}
+
+// =============================================
+// analyzeError — reads inputs, calls Claude, renders result
+// =============================================
+async function analyzeError() {
+  const errorText   = document.getElementById('error-input').value.trim();
+  const contextText = document.getElementById('context-input').value.trim();
+
+  // Don't submit if textarea is empty
+  if (!errorText) {
+    document.getElementById('error-input').focus();
+    return;
+  }
+
+  setLoading(true);
+  document.getElementById('result-area').style.display = 'none';
+
+  // Prompt — asks Claude to return pure JSON, no extras
+  const prompt = `You are a senior DevOps engineer.
+Analyze this error. Respond ONLY with a JSON object — no markdown, no explanation outside the JSON.
+
+ERROR:
+${errorText}
+${contextText ? `\nCONTEXT: ${contextText}` : ''}
+
+Return this exact JSON shape:
+{
+  "error_type": "short name",
+  "severity": "critical|warning|info",
+  "root_cause": "1-2 sentence plain English explanation",
+  "fix_commands": ["command1", "command2"],
+  "step_by_step": ["Step 1", "Step 2", "Step 3"],
+  "explanation": "2-3 sentences for someone learning DevOps",
+  "prevention_tips": [
+    {"title": "Name", "body": "Description"},
+    {"title": "Name", "body": "Description"}
+  ]
+}`;
+
+  try {
+    // Call Claude API — key is handled by the platform
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+
+    // Join all text blocks from the response
+    const raw = data.content
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join('');
+
+    // Strip accidental code fences, then parse JSON
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    renderResult(parsed);
+
+  } catch (err) {
+    // Show error message in result area
+    document.getElementById('result-content').innerHTML =
+      `<p class="error-msg">Analysis failed: ${escapeHtml(err.message)}</p>`;
+    document.getElementById('result-area').style.display = 'block';
+  }
+
+  setLoading(false);
+}
+
+// =============================================
+// renderResult — builds and inserts the result HTML
+// =============================================
+function renderResult(data) {
+  const el = document.getElementById('result-content');
+
+  // Pick severity class
+  const sevClass = {
+    critical: 'sev-critical',
+    warning:  'sev-warning',
+    info:     'sev-info'
+  }[data.severity] || 'sev-info';
+
+  let html = `
+    <div class="result-header">
+      <span class="result-title">${escapeHtml(data.error_type)}</span>
+      <span class="${sevClass}">${escapeHtml(data.severity)}</span>
+    </div>
+
+    <div class="result-block">
+      <h3>Root cause</h3>
+      <p>${escapeHtml(data.root_cause)}</p>
+    </div>
+  `;
+
+  // Fix commands
+  if (data.fix_commands?.length) {
+    html += `<div class="result-block"><h3>Fix commands</h3>`;
+    data.fix_commands.forEach(cmd => {
+      html += `
+        <div class="code-wrap">
+          <code>${escapeHtml(cmd)}</code>
+          <button class="copy-btn" onclick="copyCode(this,'${escapeAttr(cmd)}')">copy</button>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Step-by-step
+  if (data.step_by_step?.length) {
+    html += `<div class="result-block"><h3>Steps</h3><ol class="step-list">`;
+    data.step_by_step.forEach(s => {
+      html += `<li>${escapeHtml(s)}</li>`;
+    });
+    html += `</ol></div>`;
+  }
+
+  // Explanation
+  if (data.explanation) {
+    html += `
+      <div class="result-block">
+        <h3>Why this happens</h3>
+        <p>${escapeHtml(data.explanation)}</p>
+      </div>`;
+  }
+
+  // Prevention tips
+  if (data.prevention_tips?.length) {
+    html += `<div class="result-block"><h3>Prevention</h3><div class="tips-list">`;
+    data.prevention_tips.forEach(t => {
+      html += `<div class="tip"><strong>${escapeHtml(t.title)}</strong>${escapeHtml(t.body)}</div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  el.innerHTML = html;
+  document.getElementById('result-area').style.display = 'block';
+  document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// =============================================
+// copyCode — copies a command and flashes "copied"
+// =============================================
+function copyCode(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'copied';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+// =============================================
+// copyResult — copies all result text to clipboard
+// =============================================
+function copyResult() {
+  navigator.clipboard.writeText(
+    document.getElementById('result-content').innerText
+  );
+}
+
+// =============================================
+// resetForm — hides result and scrolls back to top
+// =============================================
+function resetForm() {
+  document.getElementById('result-area').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('error-input').focus();
+}
+
+// =============================================
+// SECURITY — escape user strings before DOM insertion
+// Prevents XSS attacks
+// =============================================
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function escapeAttr(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n');
+}
+
+// =============================================
+// Ctrl+Enter / Cmd+Enter submits the form
+// =============================================
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyzeError();
+});
+
+</script>
+</body>
+</html>
